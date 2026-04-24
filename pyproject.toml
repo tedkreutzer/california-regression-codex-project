@@ -1,0 +1,21 @@
+[project]
+name = "california-regression-codex-project"
+version = "0.1.0"
+description = "California Housing regression analysis with reproducible uv-managed workflows."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "matplotlib",
+  "numpy",
+  "pandas",
+  "scikit-learn",
+  "seaborn",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0,<9",
+]
+
+[tool.uv]
+default-groups = ["dev"]

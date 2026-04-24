@@ -46,11 +46,12 @@ Target units:
 │   ├── __init__.py
 │   └── test_california_regression.py
 ├── .gitignore
+├── .python-version
 ├── AGENTS.md
 ├── LICENSE
 ├── README.md
-├── requirements.txt
-└── requirements-dev.txt
+├── pyproject.toml
+└── uv.lock
 ```
 
 Agent rules:
@@ -64,23 +65,10 @@ Agent rules:
 
 # 3. Environment & Setup
 
-Create a virtual environment:
+Install and sync the project environment. Local development is pinned to Python 3.12 through `.python-version`:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-Install runtime dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Install development dependencies:
-
-```bash
-pip install -r requirements-dev.txt
+uv sync
 ```
 
 ---
@@ -90,13 +78,19 @@ pip install -r requirements-dev.txt
 Run the full regression pipeline:
 
 ```bash
-python src/california_regression.py
+uv run python src/california_regression.py
 ```
 
 Run tests:
 
 ```bash
-pytest
+uv run pytest
+```
+
+Refresh the lockfile after dependency changes:
+
+```bash
+uv lock
 ```
 
 Verify generated outputs:
@@ -160,7 +154,7 @@ The pipeline must include:
 # 7. Coding Conventions
 
 General:
-- Python 3.9+
+- Python 3.10+
 - Use clear variable names
 - Prefer readability over cleverness
 - Avoid hidden side effects
@@ -224,7 +218,7 @@ When explaining results:
 Before marking any task complete, verify:
 
 - [ ] Main script runs without errors.
-- [ ] Tests pass with `pytest`.
+- [ ] Tests pass with `uv run pytest`.
 - [ ] Required output files are generated.
 - [ ] Model comparison is printed.
 - [ ] Cross-validation results are printed.
@@ -232,6 +226,7 @@ Before marking any task complete, verify:
 - [ ] No unused imports were introduced.
 - [ ] No hardcoded local machine paths were introduced.
 - [ ] No unnecessary dependencies were added.
+- [ ] `uv.lock` is updated if dependencies changed.
 
 ---
 

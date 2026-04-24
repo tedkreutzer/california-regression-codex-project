@@ -4,6 +4,8 @@ This project demonstrates a complete, reproducible regression-analysis workflow 
 
 The project is designed to work well with OpenAI Codex or other coding agents. The repository includes an `AGENTS.md` file that defines project-specific instructions, expected commands, validation rules, and completion criteria.
 
+The repository is managed as a `uv` project. Dependencies live in `pyproject.toml`, the lockfile is stored in `uv.lock`, and all validation commands should be run through `uv`.
+
 ## Objective
 
 Predict `MedHouseVal`, the median house value for California census block groups, using housing, demographic, and geographic predictors.
@@ -60,11 +62,12 @@ Target:
 │   ├── __init__.py
 │   └── test_california_regression.py
 ├── .gitignore
+├── .python-version
 ├── AGENTS.md
 ├── LICENSE
 ├── README.md
-├── requirements.txt
-└── requirements-dev.txt
+├── pyproject.toml
+└── uv.lock
 ```
 
 ## Models Compared
@@ -87,29 +90,16 @@ The analysis compares:
 
 ## Setup
 
-Create and activate a virtual environment:
+Install `uv`, then create and sync the project environment. The repository pins local development to Python 3.12 through `.python-version`:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-For development and testing:
-
-```bash
-pip install -r requirements-dev.txt
+uv sync
 ```
 
 ## Run the Analysis
 
 ```bash
-python src/california_regression.py
+uv run python src/california_regression.py
 ```
 
 The script generates CSV, JSON, and PNG outputs in the `outputs/` directory.
@@ -117,7 +107,15 @@ The script generates CSV, JSON, and PNG outputs in the `outputs/` directory.
 ## Run Tests
 
 ```bash
-pytest
+uv run pytest
+```
+
+## Refresh the Lockfile
+
+After dependency changes, update the lockfile with:
+
+```bash
+uv lock
 ```
 
 ## Expected Outputs
