@@ -57,6 +57,7 @@ Target:
 │   └── .gitkeep
 ├── src/
 │   ├── __init__.py
+│   ├── cli.py
 │   └── california_regression.py
 ├── tests/
 │   ├── __init__.py
@@ -99,10 +100,24 @@ uv sync
 ## Run the Analysis
 
 ```bash
+uv run california-regression
+```
+
+You can still invoke the module directly if needed:
+
+```bash
 uv run python src/california_regression.py
 ```
 
 The script generates CSV, JSON, and PNG outputs in the `outputs/` directory.
+
+To write outputs somewhere else or print the final summary JSON:
+
+```bash
+uv run california-regression --output-dir outputs
+uv run california-regression --print-summary-json
+uv run california-regression --dry-run
+```
 
 ## Run Tests
 

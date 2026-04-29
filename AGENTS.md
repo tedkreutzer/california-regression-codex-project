@@ -41,6 +41,7 @@ Target units:
 │   └── .gitkeep
 ├── src/
 │   ├── __init__.py
+│   ├── cli.py
 │   └── california_regression.py
 ├── tests/
 │   ├── __init__.py
@@ -78,7 +79,19 @@ uv sync
 Run the full regression pipeline:
 
 ```bash
+uv run california-regression
+```
+
+Direct module execution is still available when needed:
+
+```bash
 uv run python src/california_regression.py
+```
+
+Preview the planned output paths without running the analysis:
+
+```bash
+uv run california-regression --dry-run
 ```
 
 Run tests:

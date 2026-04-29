@@ -1,9 +1,11 @@
 """Unit tests for the California Housing regression analysis."""
 
+import json
 from pathlib import Path
 
 import pandas as pd
 
+from src import cli
 from src.california_regression import (
     TARGET_COLUMN,
     build_models,
@@ -79,3 +81,44 @@ def test_run_analysis_creates_core_outputs(tmp_path: Path):
 
     assert summary["target"] == TARGET_COLUMN
     assert "best_test_model" in summary
+
+
+def test_cli_main_prints_summary_and_uses_output_dir(monkeypatch, capsys, tmp_path: Path):
+    summary = {
+        "best_test_model": "Random Forest",
+        "target": TARGET_COLUMN,
+        "test_results": [],
+    }
+
+    def fake_run_analysis(output_dir: Path):
+        assert output_dir == tmp_path
+        return summary
+
+    monkeypatch.setattr(cli, "run_analysis", fake_run_analysis)
+
+    exit_code = cli.main(
+        ["--output-dir", str(tmp_path), "--print-summary-json"]
+    )
+
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert "Best test model: Random Forest" in captured.out
+    assert f"Output directory: {tmp_path}" in captured.out
+    assert json.dumps(summary, indent=2) in captured.out
+
+
+def test_cli_dry_run_prints_planned_outputs(monkeypatch, capsys, tmp_path: Path):
+    def fail_run_analysis(output_dir: Path):
+        raise AssertionError(f"run_analysis should not be called for dry runs: {output_dir}")
+
+    monkeypatch.setattr(cli, "run_analysis", fail_run_analysis)
+
+    exit_code = cli.main(["--output-dir", str(tmp_path), "--dry-run"])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert "Dry run: the analysis was not executed." in captured.out
+    assert f"Output directory: {tmp_path}" in captured.out
+    assert str(tmp_path / "model_comparison.csv") in captured.out
+    assert str(tmp_path / "residual_plot.png") in captured.out

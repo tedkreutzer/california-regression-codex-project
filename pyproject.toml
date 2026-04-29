@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "california-regression-codex-project"
 version = "0.1.0"
@@ -12,10 +16,17 @@ dependencies = [
   "seaborn",
 ]
 
+[project.scripts]
+california-regression = "src.cli:main"
+
 [dependency-groups]
 dev = [
   "pytest>=8.0,<9",
 ]
 
+[tool.setuptools]
+packages = ["src"]
+
 [tool.uv]
 default-groups = ["dev"]
+package = true
