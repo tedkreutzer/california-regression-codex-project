@@ -14,7 +14,9 @@ from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import psycopg
 import seaborn as sns
+from psycopg import sql
 from sklearn.datasets import fetch_california_housing
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Lasso, LinearRegression, Ridge
@@ -27,6 +29,11 @@ from sklearn.preprocessing import StandardScaler
 OUTPUT_DIR = Path("outputs")
 RANDOM_STATE = 42
 TARGET_COLUMN = "MedHouseVal"
+OUTPUT_CSV_TABLES = {
+    "model_comparison": "model_comparison.csv",
+    "cross_validation_results": "cross_validation_results.csv",
+    "linear_coefficients": "linear_coefficients.csv",
+}
 
 
 def load_data() -> pd.DataFrame:
@@ -195,6 +202,108 @@ def save_linear_coefficients(
 
     coefficients.to_csv(output_dir / "linear_coefficients.csv", index=False)
     return coefficients
+
+
+def _infer_postgres_type(series: pd.Series) -> str:
+    """Map a pandas Series dtype to a PostgreSQL column type."""
+    if pd.api.types.is_integer_dtype(series):
+        return "BIGINT"
+    if pd.api.types.is_float_dtype(series):
+        return "DOUBLE PRECISION"
+    if pd.api.types.is_bool_dtype(series):
+        return "BOOLEAN"
+    return "TEXT"
+
+
+def _normalize_db_value(value: Any) -> Any:
+    """Convert pandas and NumPy scalar values into DB-friendly Python values."""
+    if pd.isna(value):
+        return None
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def export_output_csvs_to_postgres(
+    output_dir: Path = OUTPUT_DIR,
+    dsn: str = "",
+    schema: str = "public",
+) -> list[str]:
+    """Load generated CSV outputs into PostgreSQL tables.
+
+    The tables are recreated on each run so the database reflects the current
+    CSV artifacts exactly.
+    """
+    if not dsn:
+        raise ValueError("A PostgreSQL DSN is required to export CSV outputs.")
+
+    output_dir = Path(output_dir)
+    exported_tables: list[str] = []
+
+    with psycopg.connect(dsn) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(
+                    sql.Identifier(schema)
+                )
+            )
+
+            for table_name, file_name in OUTPUT_CSV_TABLES.items():
+                csv_path = output_dir / file_name
+                if not csv_path.exists():
+                    raise FileNotFoundError(
+                        f"Expected CSV output '{csv_path}' before PostgreSQL export."
+                    )
+
+                dataframe = pd.read_csv(csv_path)
+
+                column_definitions = [
+                    sql.SQL("{} {}").format(
+                        sql.Identifier(column_name),
+                        sql.SQL(_infer_postgres_type(dataframe[column_name])),
+                    )
+                    for column_name in dataframe.columns
+                ]
+
+                cursor.execute(
+                    sql.SQL("DROP TABLE IF EXISTS {}.{}").format(
+                        sql.Identifier(schema),
+                        sql.Identifier(table_name),
+                    )
+                )
+                cursor.execute(
+                    sql.SQL("CREATE TABLE {}.{} ({})").format(
+                        sql.Identifier(schema),
+                        sql.Identifier(table_name),
+                        sql.SQL(", ").join(column_definitions),
+                    )
+                )
+
+                if not dataframe.empty:
+                    rows = [
+                        tuple(_normalize_db_value(value) for value in row)
+                        for row in dataframe.itertuples(index=False, name=None)
+                    ]
+                    cursor.executemany(
+                        sql.SQL("INSERT INTO {}.{} ({}) VALUES ({})").format(
+                            sql.Identifier(schema),
+                            sql.Identifier(table_name),
+                            sql.SQL(", ").join(
+                                sql.Identifier(column_name)
+                                for column_name in dataframe.columns
+                            ),
+                            sql.SQL(", ").join(
+                                sql.Placeholder() for _ in dataframe.columns
+                            ),
+                        ),
+                        rows,
+                    )
+
+                exported_tables.append(f"{schema}.{table_name}")
+
+        connection.commit()
+
+    return exported_tables
 
 
 def run_analysis(output_dir: Path = OUTPUT_DIR) -> dict[str, Any]:

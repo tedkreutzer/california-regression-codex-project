@@ -119,6 +119,25 @@ uv run california-regression --print-summary-json
 uv run california-regression --dry-run
 ```
 
+To load the generated CSV outputs into a local PostgreSQL instance after the
+analysis completes, provide a DSN and optional schema:
+
+```bash
+uv run california-regression \
+  --postgres-dsn postgresql://localhost/california_regression \
+  --postgres-schema analytics
+```
+
+You can also provide the connection details through
+`CALIFORNIA_REGRESSION_POSTGRES_DSN` and let the CLI use the default `public`
+schema or override it with `CALIFORNIA_REGRESSION_POSTGRES_SCHEMA`.
+
+The CLI writes these CSV outputs to PostgreSQL tables with matching names:
+
+- `model_comparison.csv` -> `model_comparison`
+- `cross_validation_results.csv` -> `cross_validation_results`
+- `linear_coefficients.csv` -> `linear_coefficients`
+
 ## Run Tests
 
 ```bash

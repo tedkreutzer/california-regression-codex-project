@@ -94,6 +94,14 @@ Preview the planned output paths without running the analysis:
 uv run california-regression --dry-run
 ```
 
+Load the generated CSV outputs into PostgreSQL after the analysis run:
+
+```bash
+uv run california-regression \
+  --postgres-dsn postgresql://localhost/california_regression \
+  --postgres-schema analytics
+```
+
 Run tests:
 
 ```bash
@@ -317,3 +325,8 @@ Only implement these if explicitly requested:
 ---
 
 # End of AGENTS.md
+
+<!-- SPECKIT START -->
+For additional context about technologies to be used, project structure,
+shell commands, and other important information, read the current plan
+<!-- SPECKIT END -->

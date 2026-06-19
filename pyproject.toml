@@ -12,6 +12,7 @@ dependencies = [
   "matplotlib",
   "numpy",
   "pandas",
+  "psycopg[binary]>=3.2,<4",
   "scikit-learn",
   "seaborn",
 ]
